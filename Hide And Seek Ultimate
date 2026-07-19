@@ -1,6 +1,6 @@
 --[[
 	Hide and Seek Ultimate - Clean UI
-	Everything working - Drag, Minimize, ESP, Tabs
+	Everything working - Drag, Minimize, ESP (Optimized), Tabs
 --]]
 
 local UserInputService = game:GetService("UserInputService")
@@ -83,7 +83,7 @@ title.Font = Enum.Font.GothamBold
 title.TextSize = 10
 title.TextXAlignment = Enum.TextXAlignment.Left
 
--- ==================== MINIMIZE BUTTON (on main, not topbar) ====================
+-- ==================== MINIMIZE BUTTON ====================
 local minBtn = Instance.new("TextButton")
 minBtn.Size = UDim2.fromOffset(24, 24)
 minBtn.Position = UDim2.new(1, -4, 0, 3)
@@ -441,10 +441,11 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
--- ==================== ESP SYSTEM ====================
+-- ==================== ESP SYSTEM (OPTIMIZED - NO LAG) ====================
 local espOn = false
 local espData = {}
 local espConn
+local lastUpdate = 0
 
 local function teamColor(plr)
 	local t = plr.Team
@@ -458,7 +459,7 @@ end
 
 local function addESP(plr)
 	if plr == player or espData[plr] then return end
-	local d = {conns = {}}
+	local d = {conns = {}, lastDist = -1, lastTeam = ""}
 	
 	local function setup(char)
 		local head = char:FindFirstChild("Head")
@@ -468,6 +469,7 @@ local function addESP(plr)
 		
 		local col = teamColor(plr)
 		local tn = teamName(plr)
+		d.lastTeam = tn
 		
 		local hl = Instance.new("Highlight")
 		hl.FillTransparency = 0.7
@@ -531,6 +533,10 @@ local function remESP(plr)
 end
 
 local function updESP()
+	local now = tick()
+	if now - lastUpdate < 0.1 then return end
+	lastUpdate = now
+	
 	for plr, d in pairs(espData) do
 		if not plr.Parent then remESP(plr) continue end
 		local char = plr.Character
@@ -539,19 +545,38 @@ local function updESP()
 		local hrp = char:FindFirstChild("HumanoidRootPart")
 		local mc = player.Character
 		local mh = mc and mc:FindFirstChild("HumanoidRootPart")
-		local dist = (hrp and mh) and (hrp.Position - mh.Position).Magnitude or 0
+		local dist = 0
+		if hrp and mh then
+			dist = (hrp.Position - mh.Position).Magnitude
+		end
+		
+		local roundedDist = math.floor(dist)
 		local col = teamColor(plr)
 		local tn = teamName(plr)
 		
+		-- Update highlight colors always (cheap operation)
 		if d.hl and d.hl.Parent then
 			d.hl.OutlineColor = col
 			d.hl.FillColor = col
 		end
-		if d.bb and d.bb.Parent then
-			local nl = d.bb:FindFirstChild("NL")
-			local tl = d.bb:FindFirstChild("TL")
-			if nl then nl.Text = plr.DisplayName .. " | " .. math.floor(dist) .. "m"; nl.TextColor3 = col end
-			if tl then tl.Text = "[" .. tn .. "]"; tl.TextColor3 = col end
+		
+		-- Only update text if distance changed or team changed
+		if roundedDist ~= d.lastDist or tn ~= d.lastTeam then
+			d.lastDist = roundedDist
+			d.lastTeam = tn
+			
+			if d.bb and d.bb.Parent then
+				local nl = d.bb:FindFirstChild("NL")
+				local tl = d.bb:FindFirstChild("TL")
+				if nl then
+					nl.Text = plr.DisplayName .. " | " .. roundedDist .. "m"
+					nl.TextColor3 = col
+				end
+				if tl then
+					tl.Text = "[" .. tn .. "]"
+					tl.TextColor3 = col
+				end
+			end
 		end
 	end
 end
@@ -559,6 +584,7 @@ end
 local function startESP()
 	if espOn then return end
 	espOn = true
+	lastUpdate = 0
 	for _, p in ipairs(Players:GetPlayers()) do addESP(p) end
 	
 	local pa = Players.PlayerAdded:Connect(function(p)
@@ -609,4 +635,4 @@ end)
 
 gui.Destroying:Connect(stopESP)
 
-print("✅ HASU UI Loaded! Drag fixed!")
+print("✅ HASU UI Loaded! ESP Optimized - No Lag!")
