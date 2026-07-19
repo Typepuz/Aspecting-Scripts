@@ -1,0 +1,612 @@
+--[[
+	Hide and Seek Ultimate - Clean UI
+	Everything working - Drag, Minimize, ESP, Tabs
+--]]
+
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local camera = Workspace.CurrentCamera
+
+-- Remove old UI
+local old = playerGui:FindFirstChild("HASU_UI")
+if old then old:Destroy() end
+
+-- Create ScreenGui
+local gui = Instance.new("ScreenGui")
+gui.Name = "HASU_UI"
+gui.Parent = playerGui
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Sizes
+local PW = 380
+local PH = 280
+local TH = 30
+local SW = 65
+
+-- ==================== MAIN CONTAINER ====================
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(PW, PH)
+main.Position = UDim2.fromScale(0.5, 0.5)
+main.AnchorPoint = Vector2.new(0.5, 0.5)
+main.BackgroundTransparency = 1
+main.BorderSizePixel = 0
+main.ZIndex = 10
+main.Parent = gui
+
+-- ==================== PANEL ====================
+local panel = Instance.new("Frame")
+panel.Size = UDim2.new(1, 0, 1, 0)
+panel.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+panel.BorderSizePixel = 0
+panel.ZIndex = 10
+panel.Parent = main
+
+Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 8)
+
+local ps = Instance.new("UIStroke", panel)
+ps.Color = Color3.fromRGB(50, 50, 50)
+ps.Thickness = 1
+
+-- ==================== TOP BAR ====================
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, TH)
+topBar.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+topBar.BorderSizePixel = 0
+topBar.ZIndex = 11
+topBar.Parent = panel
+
+local tc = Instance.new("UICorner", topBar)
+tc.CornerRadius = UDim.new(0, 8)
+
+local tl = Instance.new("Frame", topBar)
+tl.Size = UDim2.new(1, 0, 0, 1)
+tl.Position = UDim2.new(0, 0, 1, 0)
+tl.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+tl.BorderSizePixel = 0
+
+-- Title
+local title = Instance.new("TextLabel", topBar)
+title.Size = UDim2.new(1, -50, 1, 0)
+title.Position = UDim2.fromOffset(12, 0)
+title.BackgroundTransparency = 1
+title.Text = "HIDE AND SEEK ULTIMATE"
+title.TextColor3 = Color3.fromRGB(210, 210, 210)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 10
+title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- ==================== MINIMIZE BUTTON (on main, not topbar) ====================
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.fromOffset(24, 24)
+minBtn.Position = UDim2.new(1, -4, 0, 3)
+minBtn.AnchorPoint = Vector2.new(1, 0)
+minBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+minBtn.BorderSizePixel = 0
+minBtn.Text = "—"
+minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 14
+minBtn.ZIndex = 99
+minBtn.AutoButtonColor = false
+minBtn.Parent = main
+
+Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 5)
+
+minBtn.MouseEnter:Connect(function()
+	TweenService:Create(minBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(55, 55, 55)}):Play()
+end)
+minBtn.MouseLeave:Connect(function()
+	TweenService:Create(minBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(35, 35, 35)}):Play()
+end)
+
+-- ==================== SIDEBAR ====================
+local sidebar = Instance.new("Frame")
+sidebar.Size = UDim2.new(0, SW, 1, -TH)
+sidebar.Position = UDim2.fromOffset(0, TH)
+sidebar.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+sidebar.BorderSizePixel = 0
+sidebar.ZIndex = 11
+sidebar.Parent = panel
+
+local sl = Instance.new("Frame", sidebar)
+sl.Size = UDim2.new(0, 1, 1, 0)
+sl.Position = UDim2.new(1, 0, 0, 0)
+sl.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+sl.BorderSizePixel = 0
+
+-- ==================== TABS ====================
+local function makeTab(name, y, active)
+	local btn = Instance.new("TextButton")
+	btn.Name = name
+	btn.Size = UDim2.new(1, -12, 0, 28)
+	btn.Position = UDim2.fromOffset(6, y)
+	btn.BackgroundColor3 = active and Color3.fromRGB(60, 60, 60) or Color3.fromRGB(30, 30, 30)
+	btn.BorderSizePixel = 0
+	btn.Text = name
+	btn.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(170, 170, 170)
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 11
+	btn.ZIndex = 12
+	btn.AutoButtonColor = false
+	btn.Parent = sidebar
+	
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 5)
+	return btn
+end
+
+local generalTab = makeTab("General", 8, true)
+local gameTab = makeTab("Game", 40, false)
+local activeTab = generalTab
+
+-- ==================== CONTENT AREA ====================
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1, -(SW + 16), 1, -(TH + 16))
+content.Position = UDim2.fromOffset(SW + 8, TH + 8)
+content.BackgroundTransparency = 1
+content.BorderSizePixel = 0
+content.ZIndex = 11
+content.Parent = panel
+
+-- General Page
+local generalPage = Instance.new("ScrollingFrame", content)
+generalPage.Size = UDim2.new(1, 0, 1, 0)
+generalPage.CanvasSize = UDim2.new(0, 0, 0, 200)
+generalPage.ScrollBarThickness = 2
+generalPage.ScrollBarImageColor3 = Color3.fromRGB(60, 60, 60)
+generalPage.BackgroundTransparency = 1
+generalPage.BorderSizePixel = 0
+generalPage.Visible = true
+generalPage.ZIndex = 12
+
+-- Game Page
+local gamePage = Instance.new("ScrollingFrame", content)
+gamePage.Size = UDim2.new(1, 0, 1, 0)
+gamePage.CanvasSize = UDim2.new(0, 0, 0, 200)
+gamePage.ScrollBarThickness = 2
+gamePage.ScrollBarImageColor3 = Color3.fromRGB(60, 60, 60)
+gamePage.BackgroundTransparency = 1
+gamePage.BorderSizePixel = 0
+gamePage.Visible = false
+gamePage.ZIndex = 12
+
+-- ==================== GENERAL PAGE CONTENT ====================
+local wl = Instance.new("TextLabel", generalPage)
+wl.Size = UDim2.new(1, 0, 0, 22)
+wl.BackgroundTransparency = 1
+wl.Text = "Welcome, " .. player.DisplayName
+wl.TextColor3 = Color3.fromRGB(255, 255, 255)
+wl.Font = Enum.Font.GothamBold
+wl.TextSize = 14
+wl.TextXAlignment = Enum.TextXAlignment.Left
+
+local dl = Instance.new("TextLabel", generalPage)
+dl.Size = UDim2.new(1, 0, 0, 25)
+dl.Position = UDim2.fromOffset(0, 26)
+dl.BackgroundTransparency = 1
+dl.Text = "Toggle features below."
+dl.TextColor3 = Color3.fromRGB(150, 150, 150)
+dl.Font = Enum.Font.Gotham
+dl.TextSize = 11
+dl.TextXAlignment = Enum.TextXAlignment.Left
+
+-- ESP Card
+local espCard = Instance.new("Frame", generalPage)
+espCard.Size = UDim2.new(1, 0, 0, 55)
+espCard.Position = UDim2.fromOffset(0, 62)
+espCard.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+espCard.BorderSizePixel = 0
+Instance.new("UICorner", espCard).CornerRadius = UDim.new(0, 6)
+
+local ei = Instance.new("TextLabel", espCard)
+ei.Size = UDim2.fromOffset(20, 20)
+ei.Position = UDim2.fromOffset(10, 10)
+ei.BackgroundTransparency = 1
+ei.Text = "👁"
+ei.TextSize = 14
+
+local el = Instance.new("TextLabel", espCard)
+el.Size = UDim2.new(1, -80, 0, 22)
+el.Position = UDim2.fromOffset(34, 8)
+el.BackgroundTransparency = 1
+el.Text = "ESP Team"
+el.TextColor3 = Color3.fromRGB(255, 255, 255)
+el.Font = Enum.Font.GothamBold
+el.TextSize = 13
+el.TextXAlignment = Enum.TextXAlignment.Left
+
+local es = Instance.new("TextLabel", espCard)
+es.Size = UDim2.new(1, -80, 0, 18)
+es.Position = UDim2.fromOffset(34, 30)
+es.BackgroundTransparency = 1
+es.Text = "See players through walls"
+es.TextColor3 = Color3.fromRGB(140, 140, 140)
+es.Font = Enum.Font.Gotham
+es.TextSize = 10
+es.TextXAlignment = Enum.TextXAlignment.Left
+
+local espToggle = Instance.new("TextButton", espCard)
+espToggle.Size = UDim2.fromOffset(40, 22)
+espToggle.Position = UDim2.new(1, -48, 0.5, 0)
+espToggle.AnchorPoint = Vector2.new(0, 0.5)
+espToggle.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+espToggle.BorderSizePixel = 0
+espToggle.Text = "OFF"
+espToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+espToggle.Font = Enum.Font.GothamBold
+espToggle.TextSize = 10
+espToggle.AutoButtonColor = false
+Instance.new("UICorner", espToggle).CornerRadius = UDim.new(1, 0)
+
+-- ==================== GAME PAGE CONTENT ====================
+local gt = Instance.new("TextLabel", gamePage)
+gt.Size = UDim2.new(1, 0, 0, 22)
+gt.BackgroundTransparency = 1
+gt.Text = "Game Settings"
+gt.TextColor3 = Color3.fromRGB(255, 255, 255)
+gt.Font = Enum.Font.GothamBold
+gt.TextSize = 14
+gt.TextXAlignment = Enum.TextXAlignment.Left
+
+local gd = Instance.new("TextLabel", gamePage)
+gd.Size = UDim2.new(1, 0, 0, 25)
+gd.Position = UDim2.fromOffset(0, 26)
+gd.BackgroundTransparency = 1
+gd.Text = "More options coming soon..."
+gd.TextColor3 = Color3.fromRGB(150, 150, 150)
+gd.Font = Enum.Font.Gotham
+gd.TextSize = 11
+gd.TextXAlignment = Enum.TextXAlignment.Left
+
+-- ==================== MINIMIZED ICON ====================
+local minIcon = Instance.new("TextButton")
+minIcon.Size = UDim2.fromOffset(44, 44)
+minIcon.Position = UDim2.new(0.92, 0, 0.88, 0)
+minIcon.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+minIcon.BorderSizePixel = 0
+minIcon.Text = "🔪"
+minIcon.TextSize = 20
+minIcon.Font = Enum.Font.GothamBold
+minIcon.TextColor3 = Color3.fromRGB(255, 255, 255)
+minIcon.Visible = false
+minIcon.ZIndex = 50
+minIcon.AutoButtonColor = false
+minIcon.Parent = gui
+
+Instance.new("UICorner", minIcon).CornerRadius = UDim.new(1, 0)
+local mis = Instance.new("UIStroke", minIcon)
+mis.Color = Color3.fromRGB(55, 55, 55)
+mis.Thickness = 1.5
+
+minIcon.MouseEnter:Connect(function()
+	TweenService:Create(minIcon, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(38, 38, 38)}):Play()
+end)
+minIcon.MouseLeave:Connect(function()
+	TweenService:Create(minIcon, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(22, 22, 22)}):Play()
+end)
+
+-- ==================== TAB SWITCHING ====================
+local function switchTab(tab)
+	if tab == activeTab then return end
+	TweenService:Create(activeTab, TweenInfo.new(0.12), {
+		BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+		TextColor3 = Color3.fromRGB(170, 170, 170)
+	}):Play()
+	TweenService:Create(tab, TweenInfo.new(0.12), {
+		BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+		TextColor3 = Color3.fromRGB(255, 255, 255)
+	}):Play()
+	activeTab = tab
+	generalPage.Visible = (tab == generalTab)
+	gamePage.Visible = (tab == gameTab)
+end
+
+generalTab.MouseButton1Click:Connect(function() switchTab(generalTab) end)
+gameTab.MouseButton1Click:Connect(function() switchTab(gameTab) end)
+
+-- ==================== HOVER FOR TABS ====================
+generalTab.MouseEnter:Connect(function()
+	if generalTab ~= activeTab then
+		TweenService:Create(generalTab, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(45, 45, 45)}):Play()
+	end
+end)
+generalTab.MouseLeave:Connect(function()
+	if generalTab ~= activeTab then
+		TweenService:Create(generalTab, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(30, 30, 30)}):Play()
+	end
+end)
+gameTab.MouseEnter:Connect(function()
+	if gameTab ~= activeTab then
+		TweenService:Create(gameTab, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(45, 45, 45)}):Play()
+	end
+end)
+gameTab.MouseLeave:Connect(function()
+	if gameTab ~= activeTab then
+		TweenService:Create(gameTab, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(30, 30, 30)}):Play()
+	end
+end)
+
+-- ==================== MINIMIZE / MAXIMIZE ====================
+local minimized = false
+local animating = false
+
+local function doMinimize()
+	if animating then return end
+	animating = true
+	
+	local t1 = TweenService:Create(main, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Size = UDim2.fromOffset(0, 0)
+	})
+	t1:Play()
+	t1.Completed:Connect(function()
+		main.Visible = false
+		minIcon.Visible = true
+		minIcon.Size = UDim2.fromOffset(0, 0)
+		
+		local t2 = TweenService:Create(minIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.fromOffset(44, 44)
+		})
+		t2:Play()
+		t2.Completed:Connect(function()
+			minimized = true
+			animating = false
+		end)
+	end)
+end
+
+local function doMaximize()
+	if animating then return end
+	animating = true
+	
+	local t1 = TweenService:Create(minIcon, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Size = UDim2.fromOffset(0, 0)
+	})
+	t1:Play()
+	t1.Completed:Connect(function()
+		minIcon.Visible = false
+		main.Visible = true
+		main.Size = UDim2.fromOffset(0, 0)
+		
+		local t2 = TweenService:Create(main, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.fromOffset(PW, PH)
+		})
+		t2:Play()
+		t2.Completed:Connect(function()
+			minimized = false
+			animating = false
+		end)
+	end)
+end
+
+minBtn.MouseButton1Click:Connect(function()
+	if not minimized then doMinimize() end
+end)
+
+minIcon.MouseButton1Click:Connect(function()
+	if minimized then doMaximize() end
+end)
+
+-- ==================== DRAG SYSTEM ====================
+local dragTarget = nil
+local dragStartMouse = nil
+local dragStartPos = nil
+
+local function startDrag(input, target)
+	dragTarget = target
+	dragStartMouse = input.Position
+	dragStartPos = target.Position
+end
+
+local function stopDrag()
+	dragTarget = nil
+	dragStartMouse = nil
+	dragStartPos = nil
+end
+
+topBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		startDrag(input, main)
+	end
+end)
+
+minIcon.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		startDrag(input, minIcon)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if not dragTarget then return end
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		local delta = input.Position - dragStartMouse
+		dragTarget.Position = UDim2.new(
+			dragStartPos.X.Scale,
+			dragStartPos.X.Offset + delta.X,
+			dragStartPos.Y.Scale,
+			dragStartPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		stopDrag()
+	end
+end)
+
+-- ==================== ESP SYSTEM ====================
+local espOn = false
+local espData = {}
+local espConn
+
+local function teamColor(plr)
+	local t = plr.Team
+	return t and t.TeamColor.Color or Color3.fromRGB(255, 255, 255)
+end
+
+local function teamName(plr)
+	local t = plr.Team
+	return t and t.Name or "No Team"
+end
+
+local function addESP(plr)
+	if plr == player or espData[plr] then return end
+	local d = {conns = {}}
+	
+	local function setup(char)
+		local head = char:FindFirstChild("Head")
+		if not head then return end
+		if d.hl then d.hl:Destroy() end
+		if d.bb then d.bb:Destroy() end
+		
+		local col = teamColor(plr)
+		local tn = teamName(plr)
+		
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency = 0.7
+		hl.OutlineTransparency = 0
+		hl.OutlineColor = col
+		hl.FillColor = col
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.Adornee = char
+		hl.Parent = char
+		d.hl = hl
+		
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(200, 38)
+		bb.StudsOffset = Vector3.new(0, 2.5, 0)
+		bb.AlwaysOnTop = true
+		bb.MaxDistance = 9999
+		bb.Adornee = head
+		bb.Parent = char
+		d.bb = bb
+		
+		local nl = Instance.new("TextLabel", bb)
+		nl.Name = "NL"
+		nl.Size = UDim2.new(1, 0, 0, 18)
+		nl.BackgroundTransparency = 1
+		nl.Text = plr.DisplayName .. " | 0m"
+		nl.TextColor3 = col
+		nl.Font = Enum.Font.GothamBold
+		nl.TextSize = 12
+		nl.TextStrokeTransparency = 0.3
+		nl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+		
+		local tll = Instance.new("TextLabel", bb)
+		tll.Name = "TL"
+		tll.Size = UDim2.new(1, 0, 0, 16)
+		tll.Position = UDim2.fromOffset(0, 20)
+		tll.BackgroundTransparency = 1
+		tll.Text = "[" .. tn .. "]"
+		tll.TextColor3 = col
+		tll.Font = Enum.Font.GothamSemibold
+		tll.TextSize = 10
+		tll.TextStrokeTransparency = 0.3
+		tll.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+	end
+	
+	if plr.Character then setup(plr.Character) end
+	
+	local c = plr.CharacterAdded:Connect(function(ch)
+		setup(ch)
+	end)
+	table.insert(d.conns, c)
+	espData[plr] = d
+end
+
+local function remESP(plr)
+	local d = espData[plr]
+	if not d then return end
+	if d.hl then d.hl:Destroy() end
+	if d.bb then d.bb:Destroy() end
+	for _, c in ipairs(d.conns) do c:Disconnect() end
+	espData[plr] = nil
+end
+
+local function updESP()
+	for plr, d in pairs(espData) do
+		if not plr.Parent then remESP(plr) continue end
+		local char = plr.Character
+		if not char then continue end
+		
+		local hrp = char:FindFirstChild("HumanoidRootPart")
+		local mc = player.Character
+		local mh = mc and mc:FindFirstChild("HumanoidRootPart")
+		local dist = (hrp and mh) and (hrp.Position - mh.Position).Magnitude or 0
+		local col = teamColor(plr)
+		local tn = teamName(plr)
+		
+		if d.hl and d.hl.Parent then
+			d.hl.OutlineColor = col
+			d.hl.FillColor = col
+		end
+		if d.bb and d.bb.Parent then
+			local nl = d.bb:FindFirstChild("NL")
+			local tl = d.bb:FindFirstChild("TL")
+			if nl then nl.Text = plr.DisplayName .. " | " .. math.floor(dist) .. "m"; nl.TextColor3 = col end
+			if tl then tl.Text = "[" .. tn .. "]"; tl.TextColor3 = col end
+		end
+	end
+end
+
+local function startESP()
+	if espOn then return end
+	espOn = true
+	for _, p in ipairs(Players:GetPlayers()) do addESP(p) end
+	
+	local pa = Players.PlayerAdded:Connect(function(p)
+		if p.Character then addESP(p)
+		else
+			local c; c = p.CharacterAdded:Connect(function()
+				c:Disconnect()
+				addESP(p)
+			end)
+		end
+	end)
+	local pr = Players.PlayerRemoving:Connect(remESP)
+	espData.__pa = pa
+	espData.__pr = pr
+	
+	if not espConn then
+		espConn = RunService.RenderStepped:Connect(function()
+			if espOn then updESP() end
+		end)
+	end
+end
+
+local function stopESP()
+	if not espOn then return end
+	espOn = false
+	if espData.__pa then espData.__pa:Disconnect(); espData.__pa = nil end
+	if espData.__pr then espData.__pr:Disconnect(); espData.__pr = nil end
+	for p, _ in pairs(espData) do
+		if p ~= "__pa" and p ~= "__pr" then remESP(p) end
+	end
+	if espConn then espConn:Disconnect(); espConn = nil end
+	espData = {}
+end
+
+local espState = false
+espToggle.MouseButton1Click:Connect(function()
+	espState = not espState
+	if espState then
+		TweenService:Create(espToggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(0, 170, 100)}):Play()
+		espToggle.Text = "ON"
+		startESP()
+	else
+		TweenService:Create(espToggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(70, 70, 70)}):Play()
+		espToggle.Text = "OFF"
+		stopESP()
+	end
+end)
+
+gui.Destroying:Connect(stopESP)
+
+print("✅ HASU UI Loaded! Drag fixed!")
